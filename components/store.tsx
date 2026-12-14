@@ -11,7 +11,7 @@ import {ReviewSection} from "@/components/review-section";
 import Image from "next/image";
 import "./store.css";
 
-export function Store({products,mode="home",slug,demo,initialImage,threshold}:{threshold:number,initialImage?:string,demo:boolean,products:Product[],mode?:string,slug?:string}){
+export function Store({products,mode="home",slug,initialImage,threshold}:{threshold:number,initialImage?:string,products:Product[],mode?:string,slug?:string}){
  const [items,setItems]=useState<CartItem[]>([]);
  const [query,setQuery]=useState("");
  const [category,select]=useState("Бүгд");
@@ -48,7 +48,6 @@ export function Store({products,mode="home",slug,demo,initialImage,threshold}:{t
  <button className="bag" onClick={openCartDrawer}><ShoppingBag/> Сагс <b>{getCartQuantity(items)}</b></button>
  <button className="mobile" aria-label="Цэс" onClick={()=>{toggle(!menu);show(false);setQuery("")}}>{menu?<X/>:<Menu/>}</button>
  </div></header>
- {demo&&<div className="trial">Туршилтын үнэ · Бодит төлбөр авахгүй <Link href="/demo-orders">Төлбөрийн хяналт →</Link></div>}
  {search&&<div className="wrap"><input autoFocus placeholder="Барааны нэр, ангиллаар хайх" value={query} onChange={e=>setQuery(e.target.value)}/></div>}
  {!search&&home&&<section className="hero"><div className="wrap">
  <small>STIHL • Модны арчилгаа</small>
