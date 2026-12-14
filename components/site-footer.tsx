@@ -12,7 +12,7 @@ const brandLinks = [
   { label: "STIHL дэлгүүр", href: "/" }
 ];
 
-export function SiteFooter({phone,email,demo}:{phone:string;email:string;demo:boolean}) {
+export function SiteFooter({phone,email}:{phone:string;email:string}) {
   if(usePathname().startsWith("/admin"))return null;
   return (
     <footer className="public-shell bg-[#161311] text-[#f7f1e8]">
@@ -23,9 +23,6 @@ export function SiteFooter({phone,email,demo}:{phone:string;email:string;demo:bo
               <Link href="/" className="text-3xl font-bold tracking-[0.08em] text-[#f8efe3]">
                 STIHL
               </Link>
-              <p className="mt-7 max-w-60 text-sm font-medium leading-7 text-[#e8d9c7]">
-                Мод, зүлэг арчлах, талбай цэвэрлэх зориулалттай багаж.
-              </p>
             </div>
 
             <div className="space-y-2 text-sm leading-6 text-[#e8d9c7]">
@@ -54,7 +51,6 @@ export function SiteFooter({phone,email,demo}:{phone:string;email:string;demo:bo
                   Улаанбаатар хот, Хан-Уул дүүрэг, 3-р хороо, Алтай төв, 101 тоот
                 </p>
               </address>
-              {demo&&<p><Link href="/demo-orders">Туршилтын захиалгын хяналт</Link></p>}
             </div>
           </div>
 

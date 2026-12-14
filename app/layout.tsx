@@ -1,6 +1,5 @@
 import { SiteFooter } from "@/components/site-footer";
 import { getStoreSettings } from "@/lib/store-settings";
-import { shouldSkipDatabaseReads } from "@/lib/database-guard";
 import type { Metadata } from "next";
 import Script from "next/script";
 
@@ -89,7 +88,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body className="min-h-screen font-sans text-ink antialiased">
         {children}
-        <SiteFooter phone={settings.contactPhone} email={settings.contactEmail} demo={shouldSkipDatabaseReads()} />
+        <SiteFooter phone={settings.contactPhone} email={settings.contactEmail} />
       </body>
     </html>
   );
