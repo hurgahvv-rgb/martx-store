@@ -1,7 +1,7 @@
 import { Product } from "@/lib/types";
 
 export const CART_STORAGE_KEY = "stihl-cart-v2";
-export const DEMO_FREE_SHIPPING = 1_000_000;
+export const FREE_SHIPPING_THRESHOLD = 1_000_000;
 export const CART_OPEN_EVENT = "martx-cart-open";
 
 export type CartItem = {

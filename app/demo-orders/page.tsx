@@ -1,2 +1,2 @@
-import {DemoOrders} from "@/components/checkout";
-export default function Page(){return <DemoOrders/>}
+import {redirect} from "next/navigation";
+export default function Page(){redirect("/cart")}

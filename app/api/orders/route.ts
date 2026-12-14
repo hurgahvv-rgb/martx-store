@@ -2,8 +2,9 @@ import { isOrderPhone } from "@/lib/order-phone";
 import { NextResponse } from "next/server";
 import { shouldSkipDatabaseReads } from "@/lib/database-guard";
 
-import { CartItem } from "@/lib/cart";
-import { formatPrice } from "@/lib/data";
+import { randomInt } from "node:crypto";
+import { FREE_SHIPPING_THRESHOLD, CartItem } from "@/lib/cart";
+import { products as catalog, formatPrice } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
 import { getStoreSettings } from "@/lib/store-settings";
 
@@ -35,7 +36,7 @@ function escapeHtml(value: string) {
 }
 
 function createOrderCode() {
-  return `MX-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 10)}`;
+  return "ORD-"+randomInt(100000,1000000);
 }
 
 function getVariantLabel(variant: { color: string | null; size: string | null } | null, fallback: string) {
@@ -49,7 +50,7 @@ function getVariantLabel(variant: { color: string | null; size: string | null } 
 async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
   const settings = await getStoreSettings();
   const method=settings.paymentMethods.find(m=>m.id===order.paymentMethod&&m.isActive);
-  if(method?.id!=="bank_transfer" || !settings.paymentAccounts.some(a=>a.isActive&&a.number.trim()))throw new Error("Төлбөрийн хэлбэрийг шалгана уу.");
+  if(method?.id!=="bank_transfer" || !settings.paymentAccounts.some(a=>a.isActive&&a.bank?.trim()&&a.owner?.trim()&&a.number?.trim()))throw new Error("Төлбөрийн хэлбэрийг шалгана уу.");
   const incomingItems = Array.isArray(order.items) ? order.items : [];
 
   if (incomingItems.length === 0) {
@@ -60,6 +61,18 @@ async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
     throw new Error("V jedné objednávce je příliš mnoho položek.");
   }
 
+  if (shouldSkipDatabaseReads()) {
+    const items = incomingItems.map(item=>{
+      const product = catalog.find(p=>p.id===item.productId && p.slug===item.slug);
+      if(!product || !Number.isInteger(item.quantity) || item.quantity<1 || item.quantity>99 || item.variantId)
+        throw new Error("Бараа болон тоо ширхгээ шалгана уу.");
+      return {productId:"",slug:product.slug,name:product.name,category:product.category,
+        price:product.price,currency:"MNT",image:product.image,variant:"Үндсэн",quantity:item.quantity};
+    });
+    const subtotal=items.reduce((sum,i)=>sum+i.price*i.quantity,0);
+    const shippingFee=subtotal>=FREE_SHIPPING_THRESHOLD?0:order.customer.city==="Ulaanbaatar"?5000:10000;
+    return {...order,items,orderCode:createOrderCode(),subtotal,shippingFee,total:subtotal+shippingFee};
+  }
   const productIds = Array.from(new Set(incomingItems.map((item) => item.productId).filter(Boolean)));
   const slugs = Array.from(new Set(incomingItems.map((item) => item.slug).filter(Boolean)));
 
@@ -134,6 +147,8 @@ async function saveOrder(order: OrderRequest) {
     const savedOrder = await tx.order.create({
       data: {
         orderNumber: order.orderCode,
+        status: "PENDING",
+        paymentStatus: "PENDING",
         subtotal: order.subtotal,
         shippingFee: order.shippingFee,
         total: order.total,
@@ -157,6 +172,7 @@ async function saveOrder(order: OrderRequest) {
     });
 
     for (const item of order.items) {
+      if (!item.productId) continue;
       if (item.variantId) {
         const result=await tx.productVariant.updateMany({
           where:{id:item.variantId,isActive:true,stock:{gte:item.quantity}},
@@ -228,7 +244,7 @@ async function renderOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
         <strong>Doprava:</strong> ${formatPrice(order.shippingFee, "MNT")}<br />
         <strong>Celkem:</strong> ${formatPrice(order.total, "MNT")}<br />
         <strong>Způsob platby:</strong> ${escapeHtml(paymentMethod?.label ?? "Bankovní převod")}<br />
-        <strong>Zpráva pro příjemce:</strong> ${escapeHtml(order.customer.phone)}
+        <strong>Гүйлгээний утга:</strong> ${order.orderCode} ${escapeHtml(order.customer.phone)}
       </p>
 
       <h2>Účet</h2>
@@ -243,14 +259,14 @@ async function renderOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
           `
         )
         .join("")}
-      <p>Zákazník při bankovním převodu uvede do zprávy pro příjemce telefon z objednávky.</p>
+      <p>Гүйлгээний утгад захиалгын дугаар болон утсаа бичнэ үү.</p>
     </div>
   `;
 }
 
 async function sendOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
   const resendApiKey = process.env.RESEND_API_KEY;
-  const orderEmail = process.env.ORDER_EMAIL;
+  const orderEmail = process.env.STIHL_ORDER_EMAIL;
   const fromEmail = process.env.ORDER_FROM_EMAIL ?? "STIHL <onboarding@resend.dev>";
 
   if (!resendApiKey || !orderEmail) {
@@ -278,10 +294,12 @@ async function sendOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
 }
 
 export async function POST(request: Request) {
-  if(shouldSkipDatabaseReads())return NextResponse.json({error:"Туршилтын горимд бодит захиалга авахгүй."},{status:403});
-  const rawOrder = (await request.json()) as OrderRequest;
 
-  if (!rawOrder.customer || !rawOrder.items?.length) {
+  const rawOrder = (await request.json().catch(()=>null)) as OrderRequest;
+
+  if (!rawOrder?.customer || !Array.isArray(rawOrder.items) || !rawOrder.items.length ||
+      ![rawOrder.customer.firstName,rawOrder.customer.city,rawOrder.customer.district,rawOrder.customer.address]
+        .every(field=>typeof field==="string"&&field.trim()&&field.length<=500)) {
     return NextResponse.json({ error: "Захиалгын мэдээлэл дутуу байна." }, { status: 400 });
   }
 
@@ -300,11 +318,25 @@ export async function POST(request: Request) {
     );
   }
 
+  if (rawOrder.total!==order.total) return NextResponse.json({error:"Үнэ өөрчлөгдсөн байна. Хуудсаа шинэчилж дүнг шалгана уу."},{status:409});
+  let saved;
   try {
-    await saveOrder(order);
+    for(let attempt=0;attempt<5;attempt++){
+      try {saved=await saveOrder(order);break}
+      catch(error){
+        if((error as {code?:string})?.code!=="P2002")throw error;
+        order.orderCode=createOrderCode();
+      }
+    }
+    if(!saved)throw new Error("order number unavailable");
   } catch {
     return NextResponse.json({error:"Захиалга хадгалагдсангүй. Барааны үлдэгдлийг шалгана уу."},{status:409});
   }
-  try {await sendOrderEmail(order,true)} catch {console.error("Захиалгын мэдэгдэл илгээгдсэнгүй",order.orderCode)}
-  return NextResponse.json({ok:true,savedToDatabase:true,orderCode:order.orderCode,total:order.total});
+  if(process.env.STIHL_ORDER_EMAIL) try {await sendOrderEmail(order,true)} catch {console.error("Захиалгын мэдэгдэл илгээгдсэнгүй",order.orderCode)}
+  const response=NextResponse.json({ok:true,savedToDatabase:true,orderCode:order.orderCode,total:order.total});
+  response.cookies.set("stihl-"+order.orderCode,saved.id,{
+    httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/thank-you",maxAge:86400*7
+  });
+  return response;
 }
+

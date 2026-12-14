@@ -6,19 +6,11 @@ import Link from "next/link";
 import {formatPrice} from "@/lib/data";
 import {type CartItem,readCart,writeCart,createCartItem} from "@/lib/cart";
 import type {Product} from "@/lib/types";
-import {getPaymentStatusLabel,paymentStatuses} from "@/lib/payment-status";
-import {orderStatusLabels,orderStatuses} from "@/lib/order-status";
 import "./store.css";
 
-type SampleOrder={
- code:string; date:string; lines:string[]; total:number; method:string;
- payment:typeof paymentStatuses[number]; state:typeof orderStatuses[number];
-};
-const key="stihl-trial-orders";
-function historyList():SampleOrder[]{return JSON.parse(localStorage.getItem(key)??"[]")}
-type Props={demo:boolean;catalog:Product[];methods:{id:string;label:string}[];cityFee:number;provinceFee:number;threshold:number};
+type Props={catalog:Product[];methods:{id:string;label:string}[];cityFee:number;provinceFee:number;threshold:number};
 
-export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Props){
+export function Checkout({catalog,methods,cityFee,provinceFee,threshold}:Props){
  const [items,setItems]=useState<CartItem[]>([]);
  const [city,setCity]=useState("Ulaanbaatar");
  const method=methods[0]?.id;
@@ -47,7 +39,6 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
  const subtotal=items.reduce((sum,i)=>sum+i.price*i.quantity,0);
  const shipping=!items.length?0:threshold>0&&subtotal>=threshold?0:city==="Ulaanbaatar"?cityFee:provinceFee;
  const total=subtotal+shipping;
- const lines=items.map(i=>[i.name,i.variant,"×",i.quantity].filter(Boolean).join(" "));
  const [customer,setCustomer]=useState({firstName:"",lastName:"",email:"",phone:"",district:"",address:""});
  const updateCustomer=(key:keyof typeof customer,value:string)=>setCustomer(prev=>({...prev,[key]:value}));
  function changeRegion(next:string){
@@ -72,21 +63,13 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
   if(!isOrderPhone(customer.phone))return warn("Утасны дугаараа шалгана уу.");
   lock(true);warn("");
   try{
-   let url="/thank-you";
-   if(demo){
-    const code="TEST-"+Date.now();
-    const row:SampleOrder={code,date:new Date().toLocaleString("mn-MN"),lines,total,method:methods.find(m=>m.id===method)!.label,payment:"PENDING",state:"PENDING"};
-    localStorage.setItem(key,JSON.stringify([row,...historyList()]));
-    url+="?demo="+code;
-   }else{
     const details={...customer,city:urban?"Ulaanbaatar":region,district:urban?region+" дүүрэг, "+customer.district:customer.district+" сум",address:[customer.address,companyOpen&&company,noteOpen&&note].filter(Boolean).join(" · ")};
-    const res=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer:details,items,paymentMethod:method})});
+    const res=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer:details,items,total,paymentMethod:method})});
     const data=await res.json();
-    if(!res.ok){warn(data.error||"Захиалга бүртгэж чадсангүй.");lock(false);return}
-    sessionStorage.setItem("stihl-receipt",JSON.stringify({code:data.orderCode,total:data.total,method,phone:customer.phone}));
-   }
+    if(!res.ok||!data.savedToDatabase||!data.orderCode){warn(data.error||"Захиалга бүртгэж чадсангүй.");lock(false);return}
+
    if(direct) sessionStorage.removeItem("stihl-direct");else writeCart([]);
-   location.replace(url);
+   location.replace("/thank-you?order="+encodeURIComponent(data.orderCode));
   }catch{warn("Захиалгын төлөвийг шалгаж чадсангүй. Хадгалалт болон холболтоо шалгана уу.");lock(false)}
  }
   return (
@@ -181,7 +164,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
                 {m.label}
               </label>
             ))}
-            {!methods.length&&<p className="mt-4">Төлбөрийн тохиргоо хийгдээгүй байна.</p>}
+            {!methods.length&&<p className="mt-4">Онлайн захиалга түр хаалттай байна.</p>}
           </section>
           <section className="border-b border-stone-200 py-8">
             <h2 className="text-xl font-medium text-stone-950">Нэмэлт сонголт</h2>
@@ -193,7 +176,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
             </div>
           </section>
           <div className="mt-8 bg-[#e8ded0] px-5 py-4 text-sm leading-7 text-[#876947]">
-            ✦ {demo?"Туршилтын захиалга. Бодит төлбөр авахгүй.":"Захиалгаа баталгаажуулсны дараа дансны мэдээлэл харагдана."}
+            {method ? "Захиалгаа баталгаажуулсны дараа дансны мэдээлэл харагдана. Гүйлгээний утгад захиалгын дугаар болон утасны дугаараа бичнэ үү." : <a href="tel:+97688108101" className="underline">88108101 дугаарт залгаж захиалах</a>}
           </div>
           <label className="mt-8 flex cursor-pointer items-start gap-3 text-sm leading-6 text-stone-600">
             <input type="checkbox" required className="mt-1 h-4 w-4 accent-stone-950"/>
@@ -322,41 +305,4 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       <span className="text-stone-950">{value}</span>
     </div>
   );
-}
-export function DemoOrders({receipt=false}:{receipt?:boolean}){
- const [rows,set]=useState<SampleOrder[]>([]);
- useEffect(()=>{
-  function load(){
-   const id=new URLSearchParams(location.search).get("demo");
-   set(historyList().filter(row=>!receipt||row.code===id));
-  }
-  load();window.addEventListener("storage",load);window.addEventListener("pageshow",load);
-  return ()=>{window.removeEventListener("storage",load);window.removeEventListener("pageshow",load)};
- },[receipt]);
- function update(code:string,patch:Partial<SampleOrder>){
-  const next=historyList().map(r=>r.code===code?{...r,...patch}:r);
-  localStorage.setItem(key,JSON.stringify(next));set(next.filter(r=>!receipt||r.code===code));
- }
- return <main className="tools"><div className="checkout">
- <Link href="/">← STIHL дэлгүүр</Link><h2>{receipt?"Туршилтын захиалга":"Захиалга, төлбөрийн хяналт"}</h2>
- <div className="trial">Зөвхөн энэ хөтөч дээр хадгална. Бодит төлбөр авахгүй.</div>
- {!rows.length&&<p>Туршилтын захиалга алга.</p>}
- {rows.map(r=><section key={r.code}><small>{r.date}</small><h3>{r.code}</h3>
- {r.lines.map((line,n)=><p key={n}>{line}</p>)}
- <strong>{formatPrice(r.total)} · {r.method}</strong>
- {receipt?<><p>{orderStatusLabels[r.state]} · {getPaymentStatusLabel(r.payment)}</p>
- {r.payment==="PENDING"&&r.state!=="CANCELED"&&<button className="cta" onClick={()=>update(r.code,{payment:"CONFIRMED",state:"PAID"})}>Төлбөр төлж турших</button>}</>:<>
- <label>Захиалгын төлөв<select value={r.state} onChange={e=>update(r.code,{state:e.target.value as SampleOrder["state"]})}>{orderStatuses.map(s=><option key={s} value={s}>{orderStatusLabels[s]}</option>)}</select></label>
- <label>Төлбөрийн төлөв<select value={r.payment} onChange={e=>update(r.code,{payment:e.target.value as SampleOrder["payment"]})}>{paymentStatuses.map(s=><option key={s} value={s}>{getPaymentStatusLabel(s)}</option>)}</select></label>
- <Link href={"/thank-you?demo="+r.code}>Захиалга үзэх →</Link></>}</section>)}
- {receipt&&<Link href="/demo-orders">Төлбөрийн хяналт →</Link>}</div></main>;
-}
-
-export function Receipt({accounts}:{accounts:{bank:string;number:string;owner:string}[]}){
- const [row,set]=useState<{code:string;total:number;method:string;phone:string}>();
- useEffect(()=>{set(JSON.parse(sessionStorage.getItem("stihl-receipt")??"null"))},[]);
- return <main className="tools"><div className="checkout"><Link href="/">← STIHL дэлгүүр</Link>
- {row?<><h2>Захиалга бүртгэгдлээ</h2><h3>{row.code} · {formatPrice(row.total)}</h3>
- {row.method==="bank_transfer"?<><p>Гүйлгээний утга хэсэгт {row.phone} гэж бичнэ үү.</p>
- {accounts.map(a=><section key={a.number}>{a.bank} · {a.owner} · {a.number}</section>)}</>:<p>Бараагаа хүлээн авахдаа төлбөрөө төлнө үү.</p>}</>:<p>Захиалгын мэдээлэл алга.</p>}</div></main>;
 }
