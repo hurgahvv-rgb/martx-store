@@ -46,7 +46,7 @@ async function getReports() {
           }
         }
       }),
-      prisma.product.findMany({ select: { id: true, stock: true, isActive: true } })
+      prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" }, select: { id: true, stock: true, isActive: true } })
     ]);
 
     const soldProducts = new Map<string, { name: string; quantity: number; revenue: number; orders: number }>();
@@ -278,3 +278,4 @@ function Card({ label, value }: { label: string; value: string | number }) {
     </article>
   );
 }
+

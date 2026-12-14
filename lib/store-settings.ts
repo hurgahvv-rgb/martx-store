@@ -26,7 +26,7 @@ export type MenuLinkSetting = {
 export const defaultPaymentMethods: PaymentMethodSetting[] = [
   {
     id: "bank_transfer",
-    label: "Bankovní převod",
+    label: "Банкны шилжүүлэг",
     description: "Platbu odešlete na bankovní účet a do zprávy pro příjemce uvedete telefon z objednávky.",
     isActive: true
   },
@@ -50,7 +50,7 @@ export const defaultPaymentMethods: PaymentMethodSetting[] = [
   },
   {
     id: "cash_on_delivery",
-    label: "Dobírka",
+    label: "Хүлээн авахдаа төлөх",
     description: "Platba při převzetí zásilky.",
     isActive: false
   }
@@ -60,8 +60,8 @@ export const defaultPaymentAccounts: PaymentAccountSetting[] = [
   {
     id: "main",
     bank: "Banka",
-    owner: "NaRa",
-    number: "5020961431",
+    owner: "STIHL",
+    number: "",
     isActive: true
   }
 ];
@@ -87,27 +87,27 @@ export const defaultStoreSettings = {
   warrantyText: "Na vady se vztahují zákonná práva z odpovědnosti za vady.",
   helpText: "Pokud potřebujete poradit s výběrem, napište nám přes kontaktní stránku.",
   paymentBank: "Banka",
-  paymentAccountOwner: "NaRa",
-  paymentAccountNumber: "5020961431",
-  paymentPhone: "+420 736 924 533",
+  paymentAccountOwner: "STIHL",
+  paymentAccountNumber: "",
+  paymentPhone: "",
   paymentInstructions: "Při bankovním převodu uveďte do zprávy pro příjemce telefon z objednávky.",
   paymentReferenceFormat: "{phone}",
   paymentWarningText: "Pokud objednávka nebude uhrazena včas, může být zrušena.",
   shippingUlaanbaatarFee: 0,
-  shippingProvinceFee: 171,
+  shippingProvinceFee: 0,
   freeShippingThreshold: 0,
   paymentMethods: defaultPaymentMethods,
   paymentAccounts: defaultPaymentAccounts,
-  storeName: "NaRa",
-  storeSubtitle: "Handmade leather bags",
-  storeLogo: "/nara-logo.svg",
-  contactPhone: "+420 736 924 533",
-  contactEmail: "narastore.help@gmail.com",
+  storeName: "STIHL",
+  storeSubtitle: "Цэцэрлэгийн багаж",
+  storeLogo: "/stihl/logo.svg",
+  contactPhone: "88108101",
+  contactEmail: "info@altailoghome.mn",
   facebookUrl: "#",
   instagramUrl: "#",
   youtubeUrl: "#",
-  footerText: "Copyright © NaRa | Handmade leather bags",
-  announcementText: "NARA | HANDMADE LEATHER BAGS",
+  footerText: "Copyright © STIHL | Цэцэрлэгийн багаж",
+  announcementText: "STIHL | ЦЭЦЭРЛЭГИЙН БАГАЖ",
   heroProductId: "",
   headerMenu: defaultHeaderMenu,
   footerMenu: defaultFooterMenu
@@ -196,7 +196,7 @@ export async function getStoreSettings() {
         "headerMenuJson",
         "footerMenuJson"
       FROM "StoreSetting"
-      WHERE id = 'default'
+      WHERE id = 'stihl'
       LIMIT 1
     `;
     const settings = rows[0];
@@ -244,3 +244,4 @@ export async function getStoreSettings() {
     return defaultStoreSettings;
   }
 }
+

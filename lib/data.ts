@@ -1,116 +1,44 @@
-import { Product } from "@/lib/types";
+import {Product} from "./types";
 
-export const products: Product[] = [
-  {
-    id: "duna-street-shopper",
-    name: "Duna Street shopper",
-    slug: "duna-street-shopper",
-    category: "Kabelky",
-    price: 2690,
-    currency: "CZK",
-    image: "/uploads/products/starter-kit.svg",
-    galleryImages: ["/uploads/products/starter-kit.svg"],
-    rating: 4.9,
-    description: "Prostorná kožená shopper kabelka pro práci, město i každodenní nošení.",
-    subtitle: "Čistý tvar, měkká kůže a dostatek prostoru na běžný den.",
-    features: ["Ručně šitá", "Přírodní kůže", "Každodenní velikost"],
-    bullets: ["Pevné uši do ruky i přes rameno", "Minimalistický vzhled bez výrazného loga", "Vhodná do práce i na cestování"],
-    specs: ["Materiál: přírodní kůže", "Zapínání: otevřený shopper", "Vyrobeno v malé sérii"],
-    stock: 12,
-    isFeatured: true,
-    isActive: true,
-    variants: [
-      {
-        id: "duna-beige",
-        color: "Béžová",
-        size: "Standard",
-        sku: "NARA-DUNA-BEIGE",
-        price: null,
-        stock: 6,
-        image: "/uploads/products/starter-kit.svg",
-        isActive: true
-      },
-      {
-        id: "duna-black",
-        color: "Černá",
-        size: "Standard",
-        sku: "NARA-DUNA-BLACK",
-        price: null,
-        stock: 6,
-        image: "/uploads/products/card-holder-pattern.svg",
-        isActive: true
-      }
-    ],
-    stories: [
-      {
-        title: "Na každý den",
-        description: "Velikost kabelky je navržená tak, aby unesla běžné věci do práce i na procházku městem.",
-        image: "/uploads/products/starter-kit.svg"
-      }
-    ],
-    reviews: [
-      {
-        author: "Klára",
-        rating: 5,
-        title: "Krásná jednoduchá kabelka",
-        body: "Líbí se mi čistý tvar a kvalitní materiál. Působí elegantně a není přezdobená."
-      }
-    ]
-  },
-  {
-    id: "nara-card-holder",
-    name: "Kožené pouzdro na karty",
-    slug: "nara-card-holder",
-    category: "Peněženky",
-    price: 690,
-    currency: "CZK",
-    image: "/uploads/products/card-holder-pattern.svg",
-    galleryImages: ["/uploads/products/card-holder-pattern.svg"],
-    rating: 4.8,
-    description: "Kompaktní kožené pouzdro na karty a drobnosti do malé kabelky.",
-    subtitle: "Malý kožený doplněk, který se vejde všude.",
-    features: ["Kompaktní", "Pevné šití", "Dárkové balení"],
-    bullets: ["Na karty a drobné bankovky", "Lehké a praktické", "Vhodné jako dárek"],
-    specs: ["Materiál: přírodní kůže", "Velikost: kompaktní", "Údržba: jemná péče o kůži"],
-    stock: 20,
-    isFeatured: true,
-    isActive: true
-  },
-  {
-    id: "nara-mini-bag",
-    name: "Mini kožená kabelka",
-    slug: "nara-mini-bag",
-    category: "Kabelky",
-    price: 1890,
-    currency: "CZK",
-    image: "/uploads/products/leather-wallet-pattern.svg",
-    galleryImages: ["/uploads/products/leather-wallet-pattern.svg"],
-    rating: 4.9,
-    description: "Menší kožená kabelka na telefon, peněženku a každodenní drobnosti.",
-    subtitle: "Lehká kabelka pro dny, kdy chcete mít volné ruce.",
-    features: ["Nastavitelný popruh", "Malá série", "Lehká konstrukce"],
-    bullets: ["Na telefon a drobnosti", "Čistý minimalistický vzhled", "Dobře se kombinuje s každodenním outfitem"],
-    specs: ["Materiál: přírodní kůže", "Popruh: nastavitelný", "Výroba: ruční práce"],
-    stock: 10,
-    isFeatured: true,
-    isActive: true
-  }
+const stories = [
+ [
+   ["Хүч чадал ба Найдвартай ажиллагаа","Хамгийн хатуу модыг ч төвөггүй зүсэх Германы өндөр технологи. Ирлэхэд хялбар, эдэлгээ удаан гинж болон бат бөх хийц нь таныг ямар ч хүнд нөхцөлд гацаахгүй ажиллах баталгаа болно."],
+   ["Улирал бүрийн мод арчилгаа","Өвлийн тэсгим хүйтнээс зуны аагим халуун хүртэл цаг агаар үл хамааран ажиллах Германы чанар. Шат ашиглахгүйгээр өндөр модны мөчрийг аюулгүй тайрч, хашаа, зуслангийнхаа өнгө үзэмжийг төгс хадгалаарай."]
+ ],
+ [["Гарт эвтэйхэн бариул","Урт ишний дээд хэсэгт байрлах бариул нь багажийг чиглүүлэхэд тусална."],["Зүлгийн захыг цэгцлэхэд","Нарийн хяргах толгой нь том хадагч хүрэхгүй хашааны зах, модны ёроолын өвсийг хяргахад тохиромжтой."]],
+ [["Агаарын урсгалыг чиглүүлэх хошуу","Урт хошуугаар агаарын урсгалыг чиглүүлж, жим болон явган зам дээрх навчийг нэг дор цуглуулна."],["Нэг гараар барихад тохиромжтой","Их биеийн дээр байрлах бариул нь талбайн нэг хэсгээс нөгөөд шилжихэд эвтэйхэн."]],
+ [["Жигд тайралт","Урагш сунан байрлах хайчны ир нь ногоон хашлагын дээд болон хажуу талыг хэлбэржүүлэхэд тохиромжтой."],["Хос бариул","Урд болон арын бариул нь бутны хэлбэрийг дагуулан хайчаа чиглүүлэхэд тусална."]],
+ [["Зүлгийг жигд хадах","Дугуйтай их бие нь зүлгэн дээгүүр жигд шилжиж, өргөн талбайг эгнээ эгнээгээр хадахад тохиромжтой."],["Өвс цуглуулах сав","Арын саванд хадсан өвс хуримтлагддаг тул талбайгаа дахин тармуурдах ажил багасна."]],
+ [["Өндөр мөчирт хүрэх урт иш","Ишний үзүүрт байрлах жижиг хөрөө нь газрын түвшнээс өндөр мөчирт хүрэхэд зориулагдсан."],["Бариул ба их бие","Урт ишний нөгөө үзүүрт хөдөлгүүр болон удирдлагын бариул байрлана."]]
 ];
 
-export const featuredProducts = products.filter((product) => product.isFeatured);
-
-export function formatPrice(price: number, currency: string) {
-  const amount = new Intl.NumberFormat("cs-CZ", {
-    maximumFractionDigits: 0
-  }).format(price);
-
-  if (currency === "MNT") {
-    return `${amount} ₮`;
-  }
-
-  if (currency === "CZK") {
-    return `${amount} Kč`;
-  }
-
-  return `${amount} ${currency}`;
+export const products: Product[] = ([
+ [5,"chainsaw","Гинжин хөрөө","Модны арчилгаа","Түлээ бэлтгэх, мод тайрахад ашиглана."],
+ [6,"trimmer","Өвс хяргагч","Зүлгийн арчилгаа","Хашааны зах, модны ёроолын өвсийг хяргана."],
+ [7,"blower","Навч үлээгч","Цэвэрлэгээ","Зам, талбайн навч, өвсийг үлээж цуглуулна."],
+ [9,"mower","Зүлэг хадагч","Зүлгийн арчилгаа","Хашаа, цэцэрлэгийн зүлгийг жигд хадна."],
+ [8,"hedge","Бутны хайч","Модны арчилгаа","Амьд хашаа, гоёлын бутны мөчрийг хэлбэржүүлнэ."],
+ [12,"pruner","Урт иштэй хөрөө","Модны арчилгаа","Модны өндөрт ургасан мөчрийг тайрна."]
+] as const).map(([id,slug,name,category,description],i)=>({
+ id:"stihl-"+slug,slug:"stihl-"+slug,name:"STIHL "+name,category,description,
+ about:slug==="chainsaw"?{
+   intro:"Өрхийн хэрэглээ, түлээ бэлтгэх болон модон хийцийн барилгын ажилд зориулсан Германы чанартай бензин гинжин хөрөө.",
+   points:[
+     ["Зориулалт","Түлээ хөрөөдөх, мод тайрах, барилгын модон материал зүсэх."],
+     ["Давуу тал","Хөнгөн жинтэй, түлш бага зарцуулдаг, асаалт хялбар, эдэлгээ удаан."],
+     ["Дагалдах хэрэгсэл","Түлхүүр, ирний хамгаалалтын гэр, гарын авлага."],
+     ["Баталгаа","Албан ёсны баталгаат хугацаа болон сэлбэг, засварын үйлчилгээтэй."]
+   ]
+ }:undefined,
+ galleryImages:id===5?["/stihl/53.jpg","/stihl/52.jpg"]:["/stihl/"+id+".jpg#detail","/stihl/"+id+".jpg#end"],
+ stories:stories[[5,6,7,8,9,12].indexOf(id)].map(([title,description],n)=>({
+   title,description,image:id===5?(n?"/stihl/52.jpg":"/stihl/53.jpg"):"/stihl/"+id+".jpg"+(n?"#end":"#detail")
+ })),
+ image:"/stihl/"+id+".jpg",price:[890000,450000,320000,1290000,390000,750000][i],currency:"MNT",features:[],rating:0,isFeatured:i<3
+}));
+export const featuredProducts = products.filter(p=>p.isFeatured);
+export function formatPrice(price:number,currency="MNT"){
+ if(currency==="MNT"&&price)return price.toLocaleString("en-US")+" ₮";
+ return price ? new Intl.NumberFormat("mn-MN",{style:"currency",currency,maximumFractionDigits:0}).format(price) : "Үнэ лавлах";
 }
+

@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
       }
     ]
   },
+  async redirects() {
+    return ["account","register","partners","shipping","returns","terms","contact","info/:path*"].map(route => ({
+      source: "/" + route,
+      destination: "/",
+      permanent: false
+    }));
+  },
   async headers() {
     return [
       {
@@ -48,3 +55,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+

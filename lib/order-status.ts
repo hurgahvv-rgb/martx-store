@@ -8,10 +8,10 @@ export const orderStatuses = [
 ] as const;
 
 export const orderStatusLabels: Record<(typeof orderStatuses)[number], string> = {
-  PENDING: "Čeká na zpracování",
-  PAID: "Zaplaceno",
-  PROCESSING: "Připravuje se",
-  SHIPPED: "Odesláno",
-  DELIVERED: "Doručeno",
-  CANCELED: "Zrušeno"
+  PENDING: "Хүлээгдэж байна",
+  PAID: "Төлсөн",
+  PROCESSING: "Бэлтгэж байна",
+  SHIPPED: "Илгээсэн",
+  DELIVERED: "Хүргэсэн",
+  CANCELED: "Цуцалсан"
 };

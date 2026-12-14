@@ -1,22 +1,26 @@
+import { SiteFooter } from "@/components/site-footer";
+import { getStoreSettings } from "@/lib/store-settings";
+import { shouldSkipDatabaseReads } from "@/lib/database-guard";
 import type { Metadata } from "next";
 import Script from "next/script";
 
-import { AppChrome } from "@/components/app-chrome";
+
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NaRa",
-  description: "Ručně vyráběné kožené kabelky a doplňky.",
-  applicationName: "NaRa",
+  title: "STIHL",
+  description: "Мод, зүлэг арчилгаа, цэвэрлэгээний багаж.",
+  applicationName: "STIHL",
   icons: {
-    icon: "/nara-logo.svg"
+    icon: "/stihl/logo.svg"
   }
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const settings = await getStoreSettings();
   return (
-    <html lang="cs">
+    <html lang="mn">
       <head>
         <Script id="client-error-reporter" strategy="beforeInteractive">
           {`
@@ -84,8 +88,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Script>
       </head>
       <body className="min-h-screen font-sans text-ink antialiased">
-        <AppChrome>{children}</AppChrome>
+        {children}
+        <SiteFooter phone={settings.contactPhone} email={settings.contactEmail} demo={shouldSkipDatabaseReads()} />
       </body>
     </html>
   );
 }
+
+

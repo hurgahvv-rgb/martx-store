@@ -62,6 +62,12 @@ body:has(.admin-root) .public-shell {
 
 @media (max-width: 767px) {
   body:not(:has(.admin-root)) {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(0px + env(safe-area-inset-bottom));
   }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .stihl-drawer[open] { animation: cart-enter .24s ease-out; }
+  @keyframes cart-enter { from { transform: translateX(100%); } }
 }

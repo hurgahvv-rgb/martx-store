@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { shouldSkipDatabaseReads } from "@/lib/database-guard";
 
 import { CartItem } from "@/lib/cart";
 import { formatPrice } from "@/lib/data";
@@ -46,6 +47,8 @@ function getVariantLabel(variant: { color: string | null; size: string | null } 
 
 async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
   const settings = await getStoreSettings();
+  const method=settings.paymentMethods.find(m=>m.id===order.paymentMethod&&m.isActive);
+  if(!method || !(method.id==="cash_on_delivery" || (method.id==="bank_transfer"&&settings.paymentAccounts.some(a=>a.isActive&&a.number))))throw new Error("Төлбөрийн хэлбэрийг шалгана уу.");
   const incomingItems = Array.isArray(order.items) ? order.items : [];
 
   if (incomingItems.length === 0) {
@@ -66,6 +69,7 @@ async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
   const products = await prisma.product.findMany({
     where: {
       isActive: true,
+      slug: { startsWith: "stihl-" }, currency: "MNT",
       OR: [
         ...(productIds.length ? [{ id: { in: productIds } }] : []),
         ...(slugs.length ? [{ slug: { in: slugs } }] : [])
@@ -85,14 +89,15 @@ async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
     const quantity = Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 0)));
 
     if (!product) {
-      throw new Error("V košíku je neaktivní nebo nedostupný produkt.");
+      throw new Error("Бараа худалдаанд байхгүй байна.");
     }
 
     const variant = item.variantId ? product.variants.find((entry) => entry.id === item.variantId) ?? null : null;
+    if((product.variants.length&&!variant)||(variant?.price??product.price)<=0)throw new Error("Барааны хувилбар, үнийг шалгана уу.");
     const availableStock = variant ? variant.stock : product.stock;
 
     if (quantity > availableStock) {
-      throw new Error(`Produkt ${product.name} není skladem v požadovaném množství.`);
+      throw new Error(`${product.name} барааны үлдэгдэл хүрэлцэхгүй байна.`);
     }
 
     return {
@@ -152,28 +157,17 @@ async function saveOrder(order: OrderRequest) {
 
     for (const item of order.items) {
       if (item.variantId) {
-        await tx.productVariant
-          .updateMany({
-            where: { id: item.variantId },
-            data: {
-              stock: {
-                decrement: item.quantity
-              }
-            }
-          })
-          .catch(() => null);
+        const result=await tx.productVariant.updateMany({
+          where:{id:item.variantId,isActive:true,stock:{gte:item.quantity}},
+          data:{stock:{decrement:item.quantity}}
+        });
+        if(!result.count)throw new Error("Үлдэгдэл хүрэлцэхгүй байна.");
       }
-
-      await tx.product
-        .updateMany({
-          where: { slug: item.slug },
-          data: {
-            stock: {
-              decrement: item.quantity
-            }
-          }
-        })
-        .catch(() => null);
+      const result=await tx.product.updateMany({
+        where:{id:item.productId,isActive:true,stock:{gte:item.quantity}},
+        data:{stock:{decrement:item.quantity}}
+      });
+      if(!result.count)throw new Error("Үлдэгдэл хүрэлцэхгүй байна.");
     }
 
     return savedOrder;
@@ -201,7 +195,7 @@ async function renderOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
   return `
     <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
       <h1 style="margin: 0 0 12px;">Nová objednávka: ${escapeHtml(order.orderCode)}</h1>
-      <p style="margin: 0 0 24px;">V obchodě NaRa byla vytvořena nová objednávka.</p>
+      <p style="margin: 0 0 24px;">V obchodě STIHL byla vytvořena nová objednávka.</p>
       <p><strong>Database:</strong> ${savedToDatabase ? "Uloženo" : "Neuloženo, zkontrolujte DATABASE_URL"}</p>
 
       <h2>Zákazník</h2>
@@ -229,9 +223,9 @@ async function renderOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
 
       <h2>Platba</h2>
       <p>
-        <strong>Mezisoučet:</strong> ${formatPrice(order.subtotal, "CZK")}<br />
-        <strong>Doprava:</strong> ${formatPrice(order.shippingFee, "CZK")}<br />
-        <strong>Celkem:</strong> ${formatPrice(order.total, "CZK")}<br />
+        <strong>Mezisoučet:</strong> ${formatPrice(order.subtotal, "MNT")}<br />
+        <strong>Doprava:</strong> ${formatPrice(order.shippingFee, "MNT")}<br />
+        <strong>Celkem:</strong> ${formatPrice(order.total, "MNT")}<br />
         <strong>Způsob platby:</strong> ${escapeHtml(paymentMethod?.label ?? "Bankovní převod")}<br />
         <strong>Zpráva pro příjemce:</strong> ${escapeHtml(order.customer.phone)}
       </p>
@@ -256,7 +250,7 @@ async function renderOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
 async function sendOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
   const resendApiKey = process.env.RESEND_API_KEY;
   const orderEmail = process.env.ORDER_EMAIL;
-  const fromEmail = process.env.ORDER_FROM_EMAIL ?? "NaRa <onboarding@resend.dev>";
+  const fromEmail = process.env.ORDER_FROM_EMAIL ?? "STIHL <onboarding@resend.dev>";
 
   if (!resendApiKey || !orderEmail) {
     throw new Error("Chybí nastavení e-mailu. Je potřeba RESEND_API_KEY a ORDER_EMAIL.");
@@ -271,7 +265,7 @@ async function sendOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
     body: JSON.stringify({
       from: fromEmail,
       to: [orderEmail],
-      subject: `NaRa nová objednávka ${order.orderCode}`,
+      subject: `STIHL nová objednávka ${order.orderCode}`,
       html: await renderOrderEmail(order, savedToDatabase)
     })
   });
@@ -283,14 +277,15 @@ async function sendOrderEmail(order: OrderRequest, savedToDatabase: boolean) {
 }
 
 export async function POST(request: Request) {
+  if(shouldSkipDatabaseReads())return NextResponse.json({error:"Туршилтын горимд бодит захиалга авахгүй."},{status:403});
   const rawOrder = (await request.json()) as OrderRequest;
 
   if (!rawOrder.customer || !rawOrder.items?.length) {
-    return NextResponse.json({ error: "Chybí údaje objednávky." }, { status: 400 });
+    return NextResponse.json({ error: "Захиалгын мэдээлэл дутуу байна." }, { status: 400 });
   }
 
   if (!/^[+\d][\d\s-]{5,19}$/.test(rawOrder.customer.phone)) {
-    return NextResponse.json({ error: "Zadejte platné telefonní číslo." }, { status: 400 });
+    return NextResponse.json({ error: "Утасны дугаараа шалгана уу." }, { status: 400 });
   }
 
   let order: OrderRequest;
@@ -299,28 +294,16 @@ export async function POST(request: Request) {
     order = await verifyOrder(rawOrder);
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Údaje objednávky nejsou správné." },
+      { error: error instanceof Error && /[а-яөү]/i.test(error.message) ? error.message : "Захиалгын мэдээллээ шалгана уу." },
       { status: 400 }
     );
   }
 
-  let savedToDatabase = false;
-
   try {
     await saveOrder(order);
-    savedToDatabase = true;
-  } catch (error) {
-    console.error("Order database save failed", error);
+  } catch {
+    return NextResponse.json({error:"Захиалга хадгалагдсангүй. Барааны үлдэгдлийг шалгана уу."},{status:409});
   }
-
-  try {
-    await sendOrderEmail(order, savedToDatabase);
-  } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "E-mail se nepodařilo odeslat." },
-      { status: 502 }
-    );
-  }
-
-  return NextResponse.json({ ok: true, savedToDatabase, orderCode: order.orderCode, total: order.total });
+  try {await sendOrderEmail(order,true)} catch {console.error("Захиалгын мэдэгдэл илгээгдсэнгүй",order.orderCode)}
+  return NextResponse.json({ok:true,savedToDatabase:true,orderCode:order.orderCode,total:order.total});
 }

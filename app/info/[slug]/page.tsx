@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const page = getInfoPage(slug);
 
   return {
-    title: page ? `${page.title} | NaRa` : "Info | NaRa"
+    title: page ? `${page.title} | STIHL` : "Info | STIHL"
   };
 }
 
@@ -26,3 +26,4 @@ export default async function InfoDetailPage({ params }: { params: Promise<{ slu
 
   return <PolicyPage page={page} />;
 }
+

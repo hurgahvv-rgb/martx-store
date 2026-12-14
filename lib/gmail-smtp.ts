@@ -85,7 +85,7 @@ export async function sendGmailMessage(message: GmailMessage) {
 
   try {
     await readResponse();
-    await command("EHLO nara.local", 250);
+    await command("EHLO stihl.local", 250);
     await command("AUTH LOGIN", 334);
     await command(Buffer.from(user).toString("base64"), 334);
     await command(Buffer.from(password).toString("base64"), 235);
@@ -114,3 +114,4 @@ export async function sendGmailMessage(message: GmailMessage) {
     socket.end();
   }
 }
+

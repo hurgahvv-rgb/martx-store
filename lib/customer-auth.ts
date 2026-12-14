@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 
 import { prisma } from "@/lib/prisma";
 
-const SESSION_COOKIE = "nara_customer_session";
-const OAUTH_STATE_COOKIE = "nara_google_oauth_state";
+const SESSION_COOKIE = "stihl_customer_session";
+const OAUTH_STATE_COOKIE = "stihl_google_oauth_state";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 const STATE_MAX_AGE = 60 * 10;
 
@@ -167,3 +167,4 @@ export function verifyCustomerPassword(password: string, storedPassword?: string
   const computedHash = scryptSync(password, salt, 64).toString("base64url");
   return safeEqual(computedHash, hash);
 }
+

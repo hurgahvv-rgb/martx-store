@@ -12,6 +12,7 @@ export type Product = {
   description: string;
   subtitle?: string | null;
   features: string[];
+  about?: {intro: string; points: [string, string][]};
   bullets?: string[];
   specs?: string[];
   shippingText?: string | null;

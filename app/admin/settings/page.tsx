@@ -27,9 +27,9 @@ async function saveSettings(formData: FormData) {
   await requireAdminSession();
 
   await prisma.storeSetting.upsert({
-    where: { id: "default" },
+    where: { id: "stihl" },
     create: {
-      id: "default",
+      id: "stihl",
       shippingText: getText(formData, "shippingText"),
       returnsText: getText(formData, "returnsText"),
       warrantyText: getText(formData, "warrantyText"),
@@ -89,7 +89,7 @@ async function savePaymentSettings(formData: FormData) {
       "updatedAt"
     )
     VALUES (
-      'default',
+      'stihl',
       ${primaryAccount?.bank ?? getText(formData, "paymentBank")},
       ${primaryAccount?.owner ?? getText(formData, "paymentAccountOwner")},
       ${primaryAccount?.number ?? getText(formData, "paymentAccountNumber")},
@@ -138,7 +138,7 @@ async function saveHomepageSettings(formData: FormData) {
       "updatedAt"
     )
     VALUES (
-      'default',
+      'stihl',
       ${getText(formData, "heroProductId") || null},
       NOW()
     )
@@ -160,8 +160,7 @@ export default async function AdminSettingsPage({
   await requireAdminSession();
   const params = await searchParams;
   const settings = await getStoreSettings();
-  const products = await prisma.product.findMany({
-    where: { isActive: true },
+  const products = await prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT", isActive: true },
     orderBy: [{ isFeatured: "desc" }, { updatedAt: "desc" }],
     select: {
       id: true,
@@ -527,3 +526,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+

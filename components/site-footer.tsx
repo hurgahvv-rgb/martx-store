@@ -1,22 +1,22 @@
+"use client";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
 
 const infoLinks = [
-  { label: "Doprava a platba", href: "/info/doprava" },
-  { label: "Vrácení", href: "/info/vraceni" },
-  { label: "Odstoupení od smlouvy", href: "/info/odstoupeni" },
-  { label: "Péče o kůži", href: "/info/starostlivost" },
-  { label: "Obchodní podmínky", href: "/info/obchodni-podminky" },
-  { label: "Ochrana osobních údajů", href: "/info/ochrana-osobnich-udaju" },
-  { label: "Kontakt", href: "/info/kontakt" }
+  { label: "Бүх бараа", href: "/products" },
+  { label: "Барааны ангилал", href: "/categories" },
+  { label: "Миний сагс", href: "/cart" },
+  { label: "Хүргэлт ба төлбөр", href: "/checkout" }
 ];
 
 const brandLinks = [
-  { label: "Náš příběh", href: "/about" },
-  { label: "Kolekce", href: "/products?filter=featured" },
-  { label: "Ateliér", href: "/about" }
+  { label: "Бидний тухай", href: "/#about" },
+  { label: "Онцлох бараа", href: "/#featured" },
+  { label: "STIHL дэлгүүр", href: "/" }
 ];
 
-export function SiteFooter() {
+export function SiteFooter({phone,email,demo}:{phone:string;email:string;demo:boolean}) {
+  if(usePathname().startsWith("/admin"))return null;
   return (
     <footer className="public-shell bg-[#161311] text-[#f7f1e8]">
       <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-20">
@@ -24,30 +24,50 @@ export function SiteFooter() {
           <div className="space-y-8">
             <div>
               <Link href="/" className="text-3xl font-bold tracking-[0.08em] text-[#f8efe3]">
-                NaRa
+                STIHL
               </Link>
               <p className="mt-7 max-w-60 text-sm font-medium leading-7 text-[#e8d9c7]">
-                Navržené a ručně šité v ateliéru z poctivé kůže.
+                Мод, зүлэг арчлах, талбай цэвэрлэх зориулалттай багаж.
               </p>
             </div>
 
             <div className="space-y-2 text-sm leading-6 text-[#e8d9c7]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9f8767]">Provozovatel</p>
-              <p>LSHK lab s. r. o.</p>
-              <p>Ratibořská 751/32, Bohnice, Praha 8, Česká republika</p>
-              <p>IČO: 55602088</p>
-              <p>+420 736 924 533</p>
-              <p>narastore.help@gmail.com</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9f8767]">Компани</p>
+              <p>
+                <a
+                  href="https://www.facebook.com/profile.php?id=100071676941608"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold underline-offset-4 hover:underline"
+                >
+                  Altai Log Home ХХК
+                </a>
+              </p>
+              <address className="space-y-3 pt-2 not-italic">
+                {phone && <p>
+                  <span className="block text-xs text-[#b7a999]">Холбоо барих утас</span>
+                  <a href={"tel:" + phone} className="underline-offset-4 hover:underline">{phone}</a>
+                </p>}
+                {email && <p>
+                  <span className="block text-xs text-[#b7a999]">Цахим шуудан</span>
+                  <a href={"mailto:" + email} className="underline-offset-4 hover:underline">{email}</a>
+                </p>}
+                <p className="max-w-xs">
+                  <span className="block text-xs text-[#b7a999]">Жишээ хаяг</span>
+                  Улаанбаатар хот, Хан-Уул дүүрэг, 3-р хороо, Алтай төв, 101 тоот
+                </p>
+              </address>
+              {demo&&<p><Link href="/demo-orders">Туршилтын захиалгын хяналт</Link></p>}
             </div>
           </div>
 
-          <FooterColumn title="Info" links={infoLinks} />
-          <FooterColumn title="Značka" links={brandLinks} />
+          <FooterColumn title="Мэдээлэл" links={infoLinks} />
+          <FooterColumn title="Брэнд" links={brandLinks} />
         </div>
 
         <div className="mt-14 border-t border-[#9f8767]/35 pt-8">
           <div className="grid gap-6 text-xs text-[#b7a999] md:grid-cols-3 md:items-center">
-            <p>© 2026 NaRa. Všechna práva vyhrazena.</p>
+            <p>© 2026 STIHL. Бүх эрх хуулиар хамгаалагдсан.</p>
             <div className="flex items-center gap-4 md:justify-center">
               <span className="font-bold italic text-[#f8efe3]">VISA</span>
               <span className="relative inline-flex h-4 w-8 items-center">
@@ -55,7 +75,7 @@ export function SiteFooter() {
                 <span className="absolute right-0 h-4 w-4 rounded-full bg-[#f79e1b] mix-blend-screen" />
               </span>
             </div>
-            <p className="font-semibold uppercase tracking-[0.22em] md:text-right">100% ruční práce</p>
+            <p className="font-semibold uppercase tracking-[0.22em] md:text-right">STIHL багаж</p>
           </div>
         </div>
       </div>

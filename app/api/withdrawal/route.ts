@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
-      <h1 style="margin: 0 0 16px;">NaRa odstoupení od smlouvy</h1>
+      <h1 style="margin: 0 0 16px;">STIHL odstoupení od smlouvy</h1>
       <p><strong>Číslo objednávky:</strong> ${escapeHtml(orderNumber)}</p>
       <p><strong>Jméno:</strong> ${escapeHtml(customerName)}</p>
       <p><strong>E-mail:</strong> ${escapeHtml(email)}</p>
@@ -75,9 +75,9 @@ export async function POST(request: Request) {
   try {
     await sendGmailMessage({
       to: contactEmail,
-      fromName: "NaRa",
+      fromName: "STIHL",
       replyTo: email,
-      subject: `NaRa odstoupení od smlouvy - ${orderNumber}`,
+      subject: `STIHL odstoupení od smlouvy - ${orderNumber}`,
       html
     });
   } catch (error) {
@@ -90,3 +90,4 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true });
 }
+

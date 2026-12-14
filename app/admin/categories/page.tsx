@@ -139,7 +139,7 @@ async function deleteCategory(formData: FormData) {
 
 async function getCategories() {
   try {
-    const products = await prisma.product.findMany({
+    const products = await prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" },
       select: { category: true, isActive: true, stock: true },
       orderBy: { category: "asc" }
     });
@@ -367,3 +367,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Notice() {
   return <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">Database холбогдоогүй байна.</div>;
 }
+

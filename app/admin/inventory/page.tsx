@@ -30,7 +30,7 @@ async function updateProductStock(formData: FormData) {
 
 async function getInventory() {
   try {
-    const products = await prisma.product.findMany({
+    const products = await prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" },
       include: {
         variants: {
           select: {
@@ -178,3 +178,4 @@ function StatCard({ label, value, tone }: { label: string; value: string | numbe
 function Notice() {
   return <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">Database холбогдоогүй байна.</div>;
 }
+

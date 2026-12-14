@@ -74,8 +74,8 @@ function ContactSection() {
 
       <div className="mt-8 border-t border-stone-200 pt-8">
         <div className="grid gap-4 sm:grid-cols-2">
-          <ContactCard label="E-mail" value="narastore.help@gmail.com" href="mailto:narastore.help@gmail.com" />
-          <ContactCard label="Telefon" value="+420 736 924 533" href="tel:+420736924533" />
+          <ContactCard label="E-mail" value="" href="mailto:" />
+          <ContactCard label="Telefon" value="" href="tel:+420736924533" />
         </div>
       </div>
     </>
@@ -176,3 +176,4 @@ function PolicyTextarea({ label, placeholder, large = false }: { label: string; 
     </label>
   );
 }
+

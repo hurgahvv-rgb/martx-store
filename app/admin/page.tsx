@@ -17,12 +17,11 @@ async function getDashboardData() {
         take: 6,
         include: { items: true }
       }),
-      prisma.product.findMany({
+      prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" },
         orderBy: { updatedAt: "desc" },
         take: 5
       }),
-      prisma.product.findMany({
-        where: { stock: { lte: 3 }, isActive: true },
+      prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT", stock: { lte: 3 }, isActive: true },
         orderBy: { stock: "asc" },
         take: 6
       }),
@@ -225,3 +224,4 @@ function StatCard({
     </article>
   );
 }
+

@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 const fallbackImage =
-  "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=80";
+  "/stihl/logo.svg";
 
 function getStringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -207,7 +207,7 @@ async function createProduct(formData: FormData) {
   const storyImage = storyUploads[0];
   const variants = await parseVariants(formData);
   const stories = await parseStories(formData);
-  const slug = slugify(getText(formData, "slug") || name);
+  const slug = "stihl-" + slugify(getText(formData, "slug") || name).replace(/^stihl-/, "");
 
   await prisma.product.create({
     data: {
@@ -277,7 +277,7 @@ async function updateProduct(formData: FormData) {
   const storyImage = storyUploads[0] ?? getText(formData, "currentStoryImage");
   const variants = await parseVariants(formData);
   const stories = await parseStories(formData);
-  const slug = slugify(getText(formData, "slug") || getText(formData, "name"));
+  const slug = "stihl-" + slugify(getText(formData, "slug") || getText(formData, "name")).replace(/^stihl-/, "");
 
   await prisma.$transaction([
     prisma.productVariant.deleteMany({ where: { productId: id } }),
@@ -348,7 +348,7 @@ async function deleteProduct(formData: FormData) {
 async function getProducts() {
   try {
     const [products, orderItems] = await Promise.all([
-      prisma.product.findMany({
+      prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" },
         orderBy: { updatedAt: "desc" },
         include: {
           variants: {
@@ -422,7 +422,7 @@ async function getCategoryOptions() {
   try {
     const [categories, products] = await Promise.all([
       prisma.category.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
-      prisma.product.findMany({ select: { category: true }, orderBy: { category: "asc" } })
+      prisma.product.findMany({ where: { slug: { startsWith: "stihl-" }, currency: "MNT" }, select: { category: true }, orderBy: { category: "asc" } })
     ]);
     const names = new Set<string>();
 
@@ -510,7 +510,7 @@ export default async function AdminProductsPage({
 
           <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Field label="Барааны нэр">
-              <input name="name" placeholder="Жишээ: Арьсан цүнх" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
+              <input name="name" placeholder="Жишээ: STIHL Гинжин хөрөө" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
             </Field>
             <Field label="Slug">
               <input name="slug" placeholder="jishee-ariisan-tsunh" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
@@ -534,7 +534,7 @@ export default async function AdminProductsPage({
               <textarea name="bullets" placeholder={"Мөр мөрөөр бичнэ\nУсны хамгаалалттай\nLaptop багтана"} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
             </Field>
             <Field label="Үзүүлэлтүүд" className="xl:col-span-2">
-              <textarea name="specs" placeholder={"Мөр мөрөөр бичнэ\nМатериал: арьс\nХэмжээ: 30x40cm"} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
+              <textarea name="specs" placeholder={"Мөр мөрөөр бичнэ\nХөдөлгүүрийн төрөл\nЖин"} className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-500" />
             </Field>
             <div className="grid gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4 xl:col-span-4 md:grid-cols-3">
               <div className="md:col-span-3">
@@ -732,3 +732,5 @@ export default async function AdminProductsPage({
     </section>
   );
 }
+
+

@@ -102,7 +102,7 @@ export async function getStoreProducts() {
 
   try {
     const products = await prisma.product.findMany({
-      where: { isActive: true },
+      where: { isActive: true, slug: { startsWith: "stihl-" }, currency: "MNT" },
       orderBy: [{ isFeatured: "desc" }, { updatedAt: "desc" }],
       include: {
         variants: {
@@ -133,7 +133,7 @@ export async function getFeaturedStoreProducts() {
 
   try {
     const featuredProducts = await prisma.product.findMany({
-      where: { isActive: true },
+      where: { isActive: true, slug: { startsWith: "stihl-" }, currency: "MNT" },
       orderBy: [{ isFeatured: "desc" }, { updatedAt: "desc" }],
       take: 4
     });
@@ -151,6 +151,7 @@ export async function getFeaturedStoreProducts() {
 
 export async function getStoreProductBySlug(slug: string) {
   const decodedSlug = decodeURIComponent(slug);
+  if (!decodedSlug.startsWith("stihl-")) return null;
 
   if (shouldSkipDatabaseReads()) {
     return fallbackProducts.find((product) => product.slug === decodedSlug) ?? null;
@@ -158,7 +159,7 @@ export async function getStoreProductBySlug(slug: string) {
 
   try {
     const product = await prisma.product.findFirst({
-      where: { slug: decodedSlug, isActive: true },
+      where: { slug: decodedSlug, isActive: true, currency: "MNT" },
       include: {
         variants: {
           where: { isActive: true },
@@ -211,3 +212,5 @@ export async function getProductDetail(product: Product): Promise<ProductDetail>
     reviews: product.reviews?.length ? product.reviews : savedDetail?.reviews ?? []
   };
 }
+
+

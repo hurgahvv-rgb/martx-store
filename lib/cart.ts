@@ -1,6 +1,7 @@
 import { Product } from "@/lib/types";
 
-export const CART_STORAGE_KEY = "martx-cart";
+export const CART_STORAGE_KEY = "stihl-cart-v2";
+export const DEMO_FREE_SHIPPING = 1_000_000;
 export const CART_OPEN_EVENT = "martx-cart-open";
 
 export type CartItem = {
@@ -71,7 +72,7 @@ export function addCartItem(item: CartItem) {
   if (existingIndex >= 0) {
     current[existingIndex] = {
       ...current[existingIndex],
-      quantity: current[existingIndex].quantity + item.quantity
+      quantity: Math.min(99,current[existingIndex].quantity + item.quantity)
     };
     writeCart(current);
     return;
@@ -87,3 +88,4 @@ export function openCartDrawer() {
 
   window.dispatchEvent(new Event(CART_OPEN_EVENT));
 }
+
