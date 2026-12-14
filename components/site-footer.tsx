@@ -2,12 +2,9 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 
-const infoLinks = [
-  { label: "Бүх бараа", href: "/products" },
-  { label: "Барааны ангилал", href: "/categories" },
-  { label: "Миний сагс", href: "/cart" },
-  { label: "Хүргэлт ба төлбөр", href: "/checkout" }
-];
+import {infoPages} from "@/lib/info-pages";
+
+const infoLinks = infoPages.map(({slug,title})=>({label:title,href:"/info/"+slug}));
 
 const brandLinks = [
   { label: "Бидний тухай", href: "/#about" },
@@ -61,7 +58,7 @@ export function SiteFooter({phone,email,demo}:{phone:string;email:string;demo:bo
             </div>
           </div>
 
-          <FooterColumn title="Мэдээлэл" links={infoLinks} />
+          <FooterColumn title="Тухай" links={infoLinks} />
           <FooterColumn title="Брэнд" links={brandLinks} />
         </div>
 
@@ -93,7 +90,7 @@ function FooterColumn({
   return (
     <div>
       <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9f8767]">{title}</p>
-      <nav className="mt-7 grid gap-5 text-sm font-medium text-[#e8d9c7]">
+      <nav className="mt-5 grid gap-3 leading-6 text-sm font-medium text-[#e8d9c7]">
         {links.map((link) => (
           <Link key={link.label} href={link.href} className="transition hover:text-[#f8efe3]">
             {link.label}

@@ -21,9 +21,13 @@ const nextConfig: NextConfig = {
     ]
   },
   async redirects() {
-    return ["account","register","partners","shipping","returns","terms","contact","info/:path*"].map(route => ({
+    const pages: Record<string,string> = {
+      shipping: "/info/doprava", returns: "/info/vraceni",
+      terms: "/info/obchodni-podminky", contact: "/info/kontakt"
+    };
+    return ["account","register","partners",...Object.keys(pages)].map(route => ({
       source: "/" + route,
-      destination: "/",
+      destination: pages[route] ?? "/",
       permanent: false
     }));
   },
