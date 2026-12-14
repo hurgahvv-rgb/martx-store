@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
+import {districts,soums} from "@/lib/locations";
 import Link from "next/link";
 import {formatPrice} from "@/lib/data";
 import {type CartItem,readCart,writeCart,createCartItem} from "@/lib/cart";
@@ -19,7 +20,13 @@ type Props={demo:boolean;catalog:Product[];methods:{id:string;label:string}[];ci
 export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Props){
  const [items,setItems]=useState<CartItem[]>([]);
  const [city,setCity]=useState("Ulaanbaatar");
- const [method,choose]=useState(methods[0]?.id??"");
+ const method=methods[0]?.id;
+ const [region,setRegion]=useState("");
+ const urban=city==="Ulaanbaatar";
+ const areas=urban?Object.keys(districts):Object.keys(soums);
+ const localities=urban
+   ? Array.from({length:districts[region]??0},(_,i)=>(i+1)+"-р хороо")
+   : soums[region]??[];
  const [error,warn]=useState("");
  const [busy,lock]=useState(false);
  const [direct,buy]=useState(false);
@@ -40,8 +47,13 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
  const shipping=!items.length?0:threshold>0&&subtotal>=threshold?0:city==="Ulaanbaatar"?cityFee:provinceFee;
  const total=subtotal+shipping;
  const lines=items.map(i=>[i.name,i.variant,"×",i.quantity].filter(Boolean).join(" "));
- const [customer,setCustomer]=useState({firstName:demo?"Туршилт":"",lastName:"",email:"",phone:demo?"00000000":"",district:demo?"Жишээ дүүрэг":"",address:demo?"Жишээ хаяг":""});
+ const [customer,setCustomer]=useState({firstName:demo?"Туршилт":"",lastName:"",email:"",phone:demo?"00000000":"",district:"",address:""});
  const updateCustomer=(key:keyof typeof customer,value:string)=>setCustomer(prev=>({...prev,[key]:value}));
+ function changeRegion(next:string){
+   setRegion(next);
+   setCustomer(prev=>({...prev,district:"",address:""}));
+   warn("");
+ }
  const [companyOpen,setCompanyOpen]=useState(false);
  const [noteOpen,setNoteOpen]=useState(false);
  const [company,setCompany]=useState("");
@@ -55,7 +67,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   if(busy||!items.length||!method)return;
-  if(!customer.firstName.trim()||!customer.address.trim()||!customer.district.trim())return warn("Нэр, хүргэлтийн хаягаа бүрэн оруулна уу.");
+  if(!region||!customer.firstName.trim()||!customer.address.trim()||!customer.district.trim())return warn("Нэр, хүргэлтийн хаягаа бүрэн оруулна уу.");
   if(!/^[0-9]{8}$/.test(customer.phone))return warn("Утасны дугаараа шалгана уу.");
   lock(true);warn("");
   try{
@@ -66,7 +78,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
     localStorage.setItem(key,JSON.stringify([row,...historyList()]));
     url+="?demo="+code;
    }else{
-    const details={...customer,city,address:[customer.address,companyOpen&&company,noteOpen&&note].filter(Boolean).join(" · ")};
+    const details={...customer,city:urban?"Ulaanbaatar":region,district:urban?region+" дүүрэг, "+customer.district:customer.district+" сум",address:[customer.address,companyOpen&&company,noteOpen&&note].filter(Boolean).join(" · ")};
     const res=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer:details,items,paymentMethod:method})});
     const data=await res.json();
     if(!res.ok){warn(data.error||"Захиалга бүртгэж чадсангүй.");lock(false);return}
@@ -137,7 +149,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
                         type="radio"
                         name="delivery"
                         checked={city === option.id}
-                        onChange={() => setCity(option.id)}
+                        onChange={() => {setCity(option.id);changeRegion("")}}
                         className="h-4 w-4 accent-stone-950"
                       />
                       <span>
@@ -152,8 +164,12 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
                 ))}
               </div>
 
-              <CheckoutInput label={city==="Ulaanbaatar"?"Дүүрэг, хороо":"Аймаг, сум"} value={customer.district} onChange={value=>updateCustomer("district",value)} />
-              <CheckoutInput label="Хүргэлтийн хаяг" value={customer.address} onChange={value=>updateCustomer("address",value)} />
+              <div className="grid gap-6 sm:grid-cols-2">
+                <AreaSelect label={urban?"Дүүрэг":"Аймаг"} options={areas} value={region} onChange={changeRegion}/>
+                <AreaSelect label={urban?"Хороо":"Сум"} options={localities} value={customer.district}
+                  onChange={value=>updateCustomer("district",value)}/>
+              </div>
+              <CheckoutInput label={urban?"Гудамж, байр, орц, тоот":"Баг, гудамж, тоот"} value={customer.address} onChange={value=>updateCustomer("address",value)} />
             </div>
           </section>
 
@@ -161,7 +177,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
             <h2 className="text-xl font-medium text-stone-950">Төлбөрийн хэлбэр</h2>
             {methods.map(m=>(
               <label key={m.id} className="mt-6 flex cursor-pointer items-start gap-3 text-sm text-stone-950">
-                <input className="mt-0.5 h-4 w-4 accent-stone-950" type="radio" name="payment" checked={method===m.id} onChange={()=>choose(m.id)}/>
+                <input className="mt-0.5 h-4 w-4 accent-stone-950" type="radio" name="payment" checked readOnly value={m.id}/>
                 {m.label}
               </label>
             ))}
@@ -177,7 +193,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
             </div>
           </section>
           <div className="mt-8 bg-[#e8ded0] px-5 py-4 text-sm leading-7 text-[#876947]">
-            ✦ {demo?"Туршилтын захиалга. Бодит төлбөр авахгүй.":method==="bank_transfer"?"Захиалгаа баталгаажуулсны дараа дансны мэдээлэл харагдана.":"Бараагаа хүлээн авахдаа төлбөрөө төлнө үү."}
+            ✦ {demo?"Туршилтын захиалга. Бодит төлбөр авахгүй.":"Захиалгаа баталгаажуулсны дараа дансны мэдээлэл харагдана."}
           </div>
           <label className="mt-8 flex cursor-pointer items-start gap-3 text-sm leading-6 text-stone-600">
             <input type="checkbox" required className="mt-1 h-4 w-4 accent-stone-950"/>
@@ -233,6 +249,21 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
         </aside>
       </div>
     </form>
+  );
+}
+
+function AreaSelect({label,options,value,onChange}:{
+  label:string; options:string[]; value:string; onChange:(value:string)=>void;
+}){
+  return (
+    <label className="block min-w-0">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500">{label}</span>
+      <select required disabled={!options.length} value={value} onChange={e=>onChange(e.target.value)}
+        className="mt-3 w-full border-b border-stone-200 bg-transparent py-3 text-base text-stone-950 focus:border-stone-950 disabled:text-stone-400">
+        <option value="">{label} сонгох</option>
+        {options.map(option=><option key={option} value={option}>{option}</option>)}
+      </select>
+    </label>
   );
 }
 

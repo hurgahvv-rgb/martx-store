@@ -48,7 +48,7 @@ function getVariantLabel(variant: { color: string | null; size: string | null } 
 async function verifyOrder(order: OrderRequest): Promise<OrderRequest> {
   const settings = await getStoreSettings();
   const method=settings.paymentMethods.find(m=>m.id===order.paymentMethod&&m.isActive);
-  if(!method || !(method.id==="cash_on_delivery" || (method.id==="bank_transfer"&&settings.paymentAccounts.some(a=>a.isActive&&a.number))))throw new Error("Төлбөрийн хэлбэрийг шалгана уу.");
+  if(method?.id!=="bank_transfer" || !settings.paymentAccounts.some(a=>a.isActive&&a.number.trim()))throw new Error("Төлбөрийн хэлбэрийг шалгана уу.");
   const incomingItems = Array.isArray(order.items) ? order.items : [];
 
   if (incomingItems.length === 0) {
