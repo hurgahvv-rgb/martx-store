@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
 import {districts,soums} from "@/lib/locations";
+import {isOrderPhone,phonePattern} from "@/lib/order-phone";
 import Link from "next/link";
 import {formatPrice} from "@/lib/data";
 import {type CartItem,readCart,writeCart,createCartItem} from "@/lib/cart";
@@ -47,7 +48,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
  const shipping=!items.length?0:threshold>0&&subtotal>=threshold?0:city==="Ulaanbaatar"?cityFee:provinceFee;
  const total=subtotal+shipping;
  const lines=items.map(i=>[i.name,i.variant,"×",i.quantity].filter(Boolean).join(" "));
- const [customer,setCustomer]=useState({firstName:demo?"Туршилт":"",lastName:"",email:"",phone:demo?"00000000":"",district:"",address:""});
+ const [customer,setCustomer]=useState({firstName:"",lastName:"",email:"",phone:"",district:"",address:""});
  const updateCustomer=(key:keyof typeof customer,value:string)=>setCustomer(prev=>({...prev,[key]:value}));
  function changeRegion(next:string){
    setRegion(next);
@@ -68,7 +69,7 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
   e.preventDefault();
   if(busy||!items.length||!method)return;
   if(!region||!customer.firstName.trim()||!customer.address.trim()||!customer.district.trim())return warn("Нэр, хүргэлтийн хаягаа бүрэн оруулна уу.");
-  if(!/^[0-9]{8}$/.test(customer.phone))return warn("Утасны дугаараа шалгана уу.");
+  if(!isOrderPhone(customer.phone))return warn("Утасны дугаараа шалгана уу.");
   lock(true);warn("");
   try{
    let url="/thank-you";
@@ -108,7 +109,6 @@ export function Checkout({demo,catalog,methods,cityFee,provinceFee,threshold}:Pr
               onChange={(value) => updateCustomer("phone", value)}
               type="tel"
               inputMode="numeric"
-              maxLength={8}
               helper="Утасны дугаараа 8 оронтой бичнэ үү."
             />
           </section>
@@ -273,7 +273,6 @@ function CheckoutInput({
   onChange,
   type = "text",
   inputMode,
-  maxLength,
   helper
 }: {
   label: string;
@@ -281,7 +280,6 @@ function CheckoutInput({
   onChange: (value: string) => void;
   type?: string;
   inputMode?: "numeric";
-  maxLength?: number;
   helper?: string;
 }) {
   return (
@@ -292,10 +290,14 @@ function CheckoutInput({
         onChange={(event) => onChange(event.target.value)}
         type={type}
         inputMode={inputMode}
-        maxLength={maxLength}
+        required={type==="tel"}
+        pattern={type==="tel"?phonePattern:undefined}
+        autoComplete={type==="tel"?"tel-national":undefined}
+        onInvalid={e=>{if(type==="tel")e.currentTarget.setCustomValidity("Утасны дугаараа 8 цифрээр зөв оруулна уу.")}}
+        onInput={e=>e.currentTarget.setCustomValidity("")}
         className="mt-3 w-full border-0 border-b border-stone-200 bg-transparent px-0 py-3 text-base text-stone-950 outline-none transition placeholder:text-stone-300 focus:border-stone-950 focus:ring-0"
       />
-      {helper ? <span className="mt-2 block text-xs text-stone-400">{helper}</span> : null}
+      {type==="tel" && value && !isOrderPhone(value) ? <span className="mt-2 block text-xs text-red-700">Утасны дугаараа 8 цифрээр зөв оруулна уу.</span> : helper ? <span className="mt-2 block text-xs text-stone-400">{helper}</span> : null}
     </label>
   );
 }

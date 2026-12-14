@@ -1,3 +1,4 @@
+import { isOrderPhone } from "@/lib/order-phone";
 import { NextResponse } from "next/server";
 import { shouldSkipDatabaseReads } from "@/lib/database-guard";
 
@@ -284,8 +285,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Захиалгын мэдээлэл дутуу байна." }, { status: 400 });
   }
 
-  if (!/^[+\d][\d\s-]{5,19}$/.test(rawOrder.customer.phone)) {
-    return NextResponse.json({ error: "Утасны дугаараа шалгана уу." }, { status: 400 });
+  if (!isOrderPhone(rawOrder.customer.phone)) {
+    return NextResponse.json({ error: "Утасны дугаараа 8 цифрээр зөв оруулна уу." }, { status: 400 });
   }
 
   let order: OrderRequest;
